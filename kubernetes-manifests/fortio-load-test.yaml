@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+  namespace: shared-models
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: fortio-load-generator
+  template:
+    metadata:
+      labels:
+        app: fortio-load-generator
+    spec:
+      containers:
+      - name: fortio
+        image: fortio/fortio
+        command: ["fortio"]
+        args:
+          - "load"
+          - "-c"
+          - "10"
+          - "-n"
+          - "200"
+          - "-t"
+          - "0"
+          - "-timeout"
+          - "120s"
+          - "-H"
+          - "Content-Type: application/json"
+          - "-payload"
+          - '{"model":"google/gemma-3-4b-it","prompt":"Why is GKE an ideal platform for running AI inference workloads?","max_tokens":200}'
+          - "http://vllm-service-4b:8000/v1/completions"

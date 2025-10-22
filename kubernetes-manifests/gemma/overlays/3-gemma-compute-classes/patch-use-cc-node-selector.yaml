@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-gemma-deployment
+spec:
+  template:
+    metadata:
+      labels:
+        demo-step: ccc
+    spec:
+      nodeSelector:
+        cloud.google.com/compute-class: gpu-l4
+        cloud.google.com/gke-accelerator: null
+        cloud.google.com/gke-gpu-driver-version: null
+        cloud.google.com/gke-spot: null

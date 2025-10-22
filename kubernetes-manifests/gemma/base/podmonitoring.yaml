@@ -1,0 +1,19 @@
+---
+# https://cloud.google.com/stackdriver/docs/managed-prometheus/exporters/vllm
+apiVersion: monitoring.googleapis.com/v1
+kind: PodMonitoring
+metadata:
+  name: vllm
+  namespace: shared-models
+  labels:
+    app.kubernetes.io/name: vllm
+    app.kubernetes.io/part-of: google-cloud-managed-prometheus
+spec:
+  endpoints:
+  - port: 8000
+    scheme: http
+    interval: 30s
+    path: /metrics
+  selector:
+    matchLabels:
+      component: inference-server

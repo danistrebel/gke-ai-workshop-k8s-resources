@@ -1,0 +1,10 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-gemma-deployment
+spec:
+  replicas: 5
+  template:
+    metadata:
+      labels:
+        demo-step: scale-up

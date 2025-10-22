@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: od-warm
+spec:
+  replicas: 1 
+  selector:
+    matchLabels:
+      app: od-balloon
+  template:
+    metadata:
+      labels:
+        app: od-balloon
+    spec:
+      priorityClassName: balloon-low-priority
+      containers:
+      - name: pause
+        image: registry.k8s.io/pause:3.9
+        resources:
+          requests:
+            cpu: "3"
+            memory: "14Gi"
+            ephemeral-storage: "1Gi"
+            nvidia.com/gpu: "1" 
+          limits:
+            cpu: "3"
+            memory: "14Gi"
+            ephemeral-storage: "20Gi"
+            nvidia.com/gpu: "1"
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-l4
+        cloud.google.com/gke-gpu-driver-version: latest
+      terminationGracePeriodSeconds: 20

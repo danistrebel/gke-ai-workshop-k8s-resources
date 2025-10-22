@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-gemma-deployment
+spec:
+  template:
+    metadata:
+      labels:
+        demo-step: gcsfuse-cache-populate
+      annotations:
+        gke-gcsfuse/volumes: "true"
+    spec:
+      initContainers:
+      - name: sync-cache-from-gcs
+        image: google/cloud-sdk:slim
+        command: ["/bin/sh", "-c"]
+        args:
+        - gsutil -m rsync -r gs://YOUR_PROJECT_ID-cache /cache
+        volumeMounts:
+        - name: vllm-cache-volume
+          mountPath: /cache
+      containers:
+      - name: inference-server
+        env:
+        - name: MODEL_ID
+          value: /models/google/gemma-3-4b-it
+        - name: HUGGING_FACE_HUB_TOKEN
+          value: null
+        - name: VLLM_CACHE_ROOT
+          value: "/cache/google/gemma-3-4b-it"
+        volumeMounts:
+        - name: gcsfuse-models
+          mountPath: /models
+          readOnly: true
+        - name: vllm-cache-volume
+          mountPath: /cache
+      volumes:
+      - name: vllm-cache-volume
+        emptyDir: {}
+      - name: gcsfuse-models
+        csi:
+          driver: gcsfuse.csi.storage.gke.io
+          volumeAttributes:
+            bucketName: YOUR_PROJECT_ID-models
+            mountOptions: "implicit-dirs,metadata-cache:ttl-secs:-1,metadata-cache:stat-cache-max-size-mb:-1,metadata-cache:type-cache-max-size-mb:-1,file-cache:max-size-mb:-1,file-cache:cache-file-for-range-read:true,file-cache:enable-parallel-downloads:true,file-system:kernel-list-cache-ttl-secs:-1"
+            skipCSIBucketAccessCheck: "true"

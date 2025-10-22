@@ -1,0 +1,79 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: model-downloader-sa
+  namespace: shared-models
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ephemeral-ssd
+provisioner: pd.csi.storage.gke.io
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+parameters:
+  type: pd-ssd
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: transfer-gemma-to-gcs
+  namespace: shared-models
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: transfer-gemma-to-gcs
+    spec:
+      nodeSelector:
+        iam.gke.io/gke-metadata-server-enabled: "true"
+      restartPolicy: Never
+      terminationGracePeriodSeconds: 0
+      serviceAccountName: model-downloader-sa
+      containers:
+      - name: transfer-gemma-to-gcs
+        image: google/cloud-sdk:534.0.0-slim
+        volumeMounts:
+        - name: ephemeral-volume
+          mountPath: /scratch
+        resources:
+          requests:
+            cpu: '2'
+            memory: '8Gi'
+            ephemeral-storage: '10Gi'
+          limits:
+            cpu: '2'
+            memory: '8Gi'
+            ephemeral-storage: '10Gi'
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+          gcloud config set storage/parallel_composite_upload_enabled True
+          pip3 install -U "huggingface_hub[cli]==0.34.4" --break-system-packages
+          hf download --repo-type model ${MODEL_ID} --local-dir /scratch/model
+          gcloud storage rsync /scratch/model gs://YOUR_PROJECT_ID-models/${MODEL_ID}
+        env:
+        - name: MODEL_ID
+          value: google/gemma-3-4b-it        
+        - name: HUGGING_FACE_HUB_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: hf-secret
+              key: hf_api_token
+      volumes:
+      - name: ephemeral-volume
+        ephemeral:
+          volumeClaimTemplate:
+            metadata:
+              labels:
+                type: ephemeral
+            spec:
+              accessModes: ["ReadWriteOnce"]
+              storageClassName: "ephemeral-ssd"
+              resources:
+                requests:
+                  storage: 20Gi
